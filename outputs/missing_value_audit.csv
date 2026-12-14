@@ -1,0 +1,9 @@
+Check,Count,Treatment
+Hourly rows in file,"124,139",-
+Comma-formatted values (Total / West / East),0 / 0 / 0,"Strip commas, cast to float"
+Blank cells in file (Total / West / East),30 / 30 / 30,See rows below
+Hours absent from the file,0,Added to a complete hourly index
+March spring-forward 2 AM gaps,14,Impute 0 (hour never existed)
+Sensor-outage hours,16,"Median by (day of week, hour, month)"
+Zero-outage days (multi-day streaks),5,"Median by (day of week, month)"
+Days flagged is_imputed = 1,"22 of 5,172",-

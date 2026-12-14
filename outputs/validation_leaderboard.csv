@@ -1,0 +1,5 @@
+,MAE,RMSE,MAPE (%),MAE (observed days only),MAE vs baseline (%)
+Seasonal Naive (t-7),635.679,955.685,44.944,642.5,0.0
+HistGradientBoosting,657.851,831.288,38.383,628.699,3.488
+Holt-Winters,696.45,879.948,45.094,673.456,9.56
+"SARIMA(1,0,1)(0,1,1,7)",723.041,953.237,48.234,682.571,13.743

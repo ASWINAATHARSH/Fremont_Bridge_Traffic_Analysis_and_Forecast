@@ -1,0 +1,8 @@
+Date,Weekday,Seasonal Naive Baseline,Best Model Forecast,Difference (Model - Naive)
+2026-12-01,Tuesday,2417,2634,217
+2026-12-02,Wednesday,1577,2563,986
+2026-12-03,Thursday,765,2486,1721
+2026-12-04,Friday,1047,2149,1102
+2026-12-05,Saturday,1987,1343,-644
+2026-12-06,Sunday,1202,1050,-152
+2026-12-07,Monday,1777,2331,554

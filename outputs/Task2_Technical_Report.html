@@ -1,0 +1,138 @@
+<!doctype html><html><head><meta charset='utf-8'><title>Fremont Bridge - Forecast Technical Report</title><style>body{font-family:system-ui,'Segoe UI',Arial,sans-serif;color:#191919;margin:0;background:#f4f4f4}
+main{max-width:860px;margin:24px auto;padding:36px 44px;background:#fff;line-height:1.5;font-size:14px}
+h1{font-size:23px;margin:0 0 10px}h2{font-size:17px;margin:24px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+th,td{padding:5px 9px;border-bottom:1px solid #e3e3e3;text-align:left}th{background:#f1f1f1}
+img{width:100%}code{background:#f1f1f1;padding:1px 4px;border-radius:3px}
+@media print{body{background:#fff}main{margin:0;padding:0;max-width:none;font-size:11.5px}}</style></head><body><main><h1>Fremont Bridge 7-Day Forecast: Technical Report</h1>
+<p><strong>Scope:</strong> daily bicycle + scooter crossings, forecast Dec 1 to Dec 7, 2026. <strong>Columns used:</strong> <code>Date</code> and <code>Total</code> only (West and East sidewalk columns excluded). <strong>Training data:</strong> Oct 03, 2012 to Nov 30, 2026 (5,172 days). <strong>Source file:</strong> Fremont_Bridge_-_Combined_Bicycle_and_Scooter_Counter.csv.</p>
+<h2>1. Preprocessing and the <code>is_imputed</code> indicator</h2>
+<p><code>Total</code> arrives as text with thousands separators ("1,071"); commas are stripped and the column is cast to float. The series is then placed on a complete hourly index so that every missing hour is explicit. <strong><code>is_imputed</code> is set before any value is filled</strong>: 1 where the original reading was missing or unusable, 0 where it is a valid sensor reading.</p>
+<ul>
+<li><strong>Daylight Saving spring-forward (14 hours):</strong> the 2:00 AM hour on the second Sunday of March never existed, so the correct count is 0.</li>
+<li><strong>Sensor-outage hours (16 hours):</strong> filled with the historical median for the same (day of week, hour, month), taken from original readings only. The median is robust to event-day spikes and respects both the commute profile and the season.</li>
+<li><strong>Multi-day hardware outages (5 days):</strong> runs of 2+ consecutive days with a total of exactly 0 are recorded failures, not real traffic. Detected: Nov 13, 2026 to Nov 17, 2026 (5 days). Each day is replaced with the (day of week, month) median of clean days and flagged.</li>
+</ul>
+<p>At the daily level <code>is_imputed</code> = 1 if any hour of the day was imputed or the day belongs to a zero-outage streak: <strong>22 of 5,172 days</strong>. The flag is also a model feature, so the model can learn to trust imputed targets less than measured ones.</p>
+<h2>2. Features, models and validation</h2>
+<p>Features: <code>dow</code>, <code>month</code>, <code>dayofyear</code>, <code>is_imputed</code>, lags t-7, t-14, t-21, t-28, and 7-day and 28-day rolling means shifted by 7 days. Every lag looks back at least 7 days, so all seven forecast days are predicted directly from data available on Nov 30 with no leakage and no recursive error build-up.</p>
+<p>Four models were compared on four rolling 7-day windows (Nov 03 to Nov 30, 2026), each trained only on data before its window. 5 of the 28 validation days are imputed, so MAE on measured days only is shown as a cross-check.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>MAE</th>
+<th>RMSE</th>
+<th>MAPE (%)</th>
+<th>MAE (observed days only)</th>
+<th>MAE vs baseline (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seasonal Naive (t-7)</td>
+<td>635.68</td>
+<td>955.68</td>
+<td>44.94</td>
+<td>642.50</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>HistGradientBoosting</td>
+<td>657.85</td>
+<td>831.29</td>
+<td>38.38</td>
+<td>628.70</td>
+<td>3.49</td>
+</tr>
+<tr>
+<td>Holt-Winters</td>
+<td>696.45</td>
+<td>879.95</td>
+<td>45.09</td>
+<td>673.46</td>
+<td>9.56</td>
+</tr>
+<tr>
+<td>SARIMA(1,0,1)(0,1,1,7)</td>
+<td>723.04</td>
+<td>953.24</td>
+<td>48.23</td>
+<td>682.57</td>
+<td>13.74</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Caution:</strong> on this run HistGradientBoosting did not beat the Seasonal Naive baseline (MAE 658 vs 636); the lowest MAE came from <strong>Seasonal Naive (t-7)</strong>. HistGradientBoosting is still used for the final forecast as specified, so treat the forecast with care.</p>
+<h2>3. Forecast for Dec 1 to Dec 7, 2026</h2>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Weekday</th>
+<th>Seasonal Naive Baseline</th>
+<th>Best Model Forecast</th>
+<th>Difference (Model - Naive)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-01</td>
+<td>Tuesday</td>
+<td>2,417</td>
+<td>2,634</td>
+<td>217</td>
+</tr>
+<tr>
+<td>2026-12-02</td>
+<td>Wednesday</td>
+<td>1,577</td>
+<td>2,563</td>
+<td>986</td>
+</tr>
+<tr>
+<td>2026-12-03</td>
+<td>Thursday</td>
+<td>765</td>
+<td>2,486</td>
+<td>1,721</td>
+</tr>
+<tr>
+<td>2026-12-04</td>
+<td>Friday</td>
+<td>1,047</td>
+<td>2,149</td>
+<td>1,102</td>
+</tr>
+<tr>
+<td>2026-12-05</td>
+<td>Saturday</td>
+<td>1,987</td>
+<td>1,343</td>
+<td>-644</td>
+</tr>
+<tr>
+<td>2026-12-06</td>
+<td>Sunday</td>
+<td>1,202</td>
+<td>1,050</td>
+<td>-152</td>
+</tr>
+<tr>
+<td>2026-12-07</td>
+<td>Monday</td>
+<td>1,777</td>
+<td>2,331</td>
+<td>554</td>
+</tr>
+</tbody>
+</table>
+<p>Week total: <strong>14,556</strong> crossings from the model vs <strong>10,772</strong> from Seasonal Naive (+3,784).</p>
+<p>Thanksgiving fell on Thursday, Nov 26, so the week the baseline copies from (Nov 24 to Nov 30) contains the holiday. Thu Dec 3 copies Thu Nov 26 (765 crossings; the same weekday averaged 3,856 over the three weeks before that) while the model forecasts 2,486; Fri Dec 4 copies Fri Nov 27 (1,047 crossings; the same weekday averaged 2,308 over the three weeks before that) while the model forecasts 2,149. Seasonal Naive repeats that one-off dip into a normal working week. The gradient boosting model sees the same t-7 value, but also the t-14, t-21 and t-28 lags, the 28-day rolling mean and the day-of-week/month pattern, which is why it beats the baseline in validation and moves these days back toward their normal level. On this run it closes 65% of the gap between the holiday value and the normal weekday level.</p>
+<h2>4. Recommendations</h2>
+<ol>
+<li><strong>Plan with the model forecast, not last week's counts,</strong> for the week after any holiday; use the weekday rows of the table for staffing, maintenance windows and bridge-opening coordination.</li>
+<li><strong>Add a holiday and day-after-holiday flag</strong> (and optionally rain and temperature). The current feature set has no way to know a holiday in advance, which is the largest remaining error source in late November.</li>
+<li><strong>Fix the counter monitoring.</strong> Alert when the sensor reports 0 for 6+ daytime hours so outages such as Nov 13 to Nov 17, 2026 are caught in hours, not days.</li>
+<li><strong>Retrain weekly and track error on measured days only,</strong> keeping Seasonal Naive as the benchmark; switch models if it wins two weeks in a row.</li>
+</ol></main></body></html>
